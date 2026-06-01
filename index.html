@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מאגר עובדות מדעיות - תיקיות</title>
+    <style>
+        /* --- עיצוב כללי --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f3f5;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1, h2 { text-align: center; color: #2c3e50; margin-bottom: 30px; }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        /* --- עיצוב הטופס --- */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #34495e; }
+        input, select, textarea {
+            width: 100%; padding: 12px; border: 1px solid #ccc;
+            border-radius: 6px; box-sizing: border-box; font-size: 16px;
+            background-color: #fdfdfd;
+        }
+        textarea { resize: vertical; height: 100px; }
+        button {
+            width: 100%; padding: 12px; background-color: #3498db; color: white;
+            border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #2980b9; }
+        
+        .message { margin-top: 15px; padding: 10px; border-radius: 6px; text-align: center; display: none; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+
+        /* --- תצוגת התיקיות (Grid) --- */
+        .folders-grid {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .folder-card {
+            display: inline-block;
+            width: 180px;
+            background: #fff;
+            margin: 15px;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            cursor: pointer;
+            text-align: center;
+            border-top: 6px solid #f39c12; /* צבע התיקייה */
+            transition: transform 0.2s, box-shadow 0.2s;
+            vertical-align: top;
+        }
+        .folder-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .folder-icon { font-size: 50px; margin-bottom: 10px; display: block; }
+        .folder-name { font-weight: bold; font-size: 18px; color: #2c3e50; }
+        .folder-count { font-size: 13px; color: #7f8c8d; margin-top: 5px; display: block; }
+
+        /* --- חלון מודאלי (התיקייה הפתוחה) --- */
+        .modal {
+            display: none; 
+            position: fixed; z-index: 1000; 
+            left: 0; top: 0; width: 100%; height: 100%; 
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background-color: #f9fbfb;
+            margin: 5% auto; padding: 25px;
+            border-radius: 12px; width: 80%; max-width: 650px;
+            max-height: 80vh; overflow-y: auto;
+            position: relative; box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+        }
+        .close-modal {
+            position: absolute; left: 20px; top: 15px;
+            font-size: 28px; font-weight: bold; cursor: pointer; color: #95a5a6;
+        }
+        .close-modal:hover { color: #c0392b; }
+
+        /* --- עיצוב הפוסטים בתוך התיקייה --- */
+        .modal-title { border-bottom: 2px solid #f39c12; padding-bottom: 10px; margin-bottom: 20px; color: #2c3e50; }
+        .fact-post {
+            background: #fff; padding: 15px; margin-bottom: 15px;
+            border-right: 5px solid #3498db; border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            text-align: right;
+        }
+        .fact-meta { font-size: 12px; color: #95a5a6; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .fact-text { font-size: 15px; line-height: 1.6; color: #34495e; margin-bottom: 10px; }
+        .fact-link { color: #3498db; text-decoration: none; font-weight: bold; font-size: 13px; }
+        .fact-link:hover { text-decoration: underline; }
+        .no-facts { text-align: center; color: #7f8c8d; font-style: italic; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💡 מאגר העובדות השיתופי</h1>
+
+    <div class="card">
+        <h2>הוספת עובדה חדשה</h2>
+        <form id="factForm">
+            <div class="form-group">
+                <label for="name">השם שלך (אופציונלי):</label>
+                <input type="text" id="name" placeholder="אנונימי">
+            </div>
+            <div class="form-group">
+                <label for="topic">נושא העובדה:</label>
+                <select id="topic"></select>
+            </div>
+            <div class="form-group">
+                <label for="fact">העובדה/התוכן (אופציונלי):</label>
+                <textarea id="fact" placeholder="כתוב כאן את העובדה או המידע..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="link">קישור למקור/הרחבה (אופציונלי):</label>
+                <input type="url" id="link" placeholder="https://...">
+            </div>
+            <button type="submit">שתף עובדה 🚀</button>
+        </form>
+        <div id="msg" class="message"></div>
+    </div>
+
+    <div class="card">
+        <h2>התיקיות שלי</h2>
+        <button onclick="loadFactsFromServer()" style="background-color: #2ecc71; margin-bottom: 20px; max-width: 200px; display: block; margin: 0 auto 20px auto;">רענן מאגר 🔄</button>
+        
+        <div id="foldersContainer" class="folders-grid"></div>
+    </div>
+</div>
+
+<div id="folderModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeFolder()">&times;</span>
+        <h2 id="modalTitle" class="modal-title">שם התיקייה</h2>
+        <div id="modalBody">הפוסטים ייטענו כאן...</div>
+    </div>
+</div>
+
+<script>
+   // ==========================================
+    // ⚙️ הגדרות ורשימת נושאים מודולרית
+    // ==========================================
+    const TOPICS_CONFIG = [
+        { id: "madat",              name: 'מד"ט',                 icon: "👩‍🔬" },
+        { id: "general",            name: "כללי",                 icon: "🌎" },
+        { id: "history_philosophy", name: "היסטוריה ופילוסופיה", icon: "📖" },
+        { id: "zionism_heritage",   name: "ציונות ומורשת ישראל",  icon: "✡️" },
+        { id: "news",               name: "אקטואליה",             icon: "🗞️" },
+        { id: "songs_stories",      name: "שירים וסיפורים",       icon: "🎼" },
+        { id: "knowledge_snacks",   name: "מתאבני ידע",           icon: "🧠" }
+    ];
+
+    // ⚠️ חובה להחליף ב-URL שקיבלת מגוגל לאחר ה-Deploy (מצב Anyone)
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxeyoYS1sZ4gRv5n-qWW_8PAhLifAgYMhgZdS7x0yaH6tkhMyRYu2orBRqNSjjQBTrV/exec"; 
+
+    let allFactsData = [];
+
+    // ==========================================
+    // 🏗 אתחול ובניית הממשק דינמית
+    // ==========================================
+    function initializeApp() {
+        const selectElement = document.getElementById('topic');
+        selectElement.innerHTML = '';
+
+        TOPICS_CONFIG.forEach(topic => {
+            const option = document.createElement('option');
+            option.value = topic.name;
+            option.textContent = `${topic.name} ${topic.icon}`; 
+            selectElement.appendChild(option);
+        });
+
+        renderFolders([]);
+        loadFactsFromServer();
+    }
+
+    // ==========================================
+    // 📂 רינדור התיקיות על המסך
+    // ==========================================
+    function renderFolders(facts) {
+        const container = document.getElementById('foldersContainer');
+        container.innerHTML = '';
+
+        TOPICS_CONFIG.forEach(topic => {
+            const topicFacts = facts.filter(f => f.topic === topic.name);
+
+            const folder = document.createElement('div');
+            folder.className = 'folder-card';
+            folder.onclick = () => openFolder(topic.name, topic.icon, topicFacts);
+
+            folder.innerHTML = `
+                <span class="folder-icon">${topic.icon}</span>
+                <span class="folder-name">${topic.name}</span>
+                <span class="folder-count">${topicFacts.length} פוסטים</span>
+            `;
+            container.appendChild(folder);
+        });
+    }
+
+    // ==========================================
+    // 🔍 פתיחה וסגירה של תיקייה (Modal)
+    // ==========================================
+    function openFolder(topicName, topicIcon, topicFacts) {
+        const modal = document.getElementById('folderModal');
+        const title = document.getElementById('modalTitle');
+        const body = document.getElementById('modalBody');
+
+        title.innerHTML = `${topicIcon} תיקיית ${topicName}`; 
+        body.innerHTML = '';
+
+        if (topicFacts.length === 0) {
+            body.innerHTML = `<div class="no-facts">התיקייה הזו ריקה כרגע. תהיה הראשון לשתף עובדה ב-${topicName}!</div>`;
+        } else {
+            topicFacts.forEach(item => {
+                const linkHtml = item.url ? `<a href="${item.url}" target="_blank" class="fact-link">🔗 קישור למקור / הרחבה</a>` : ''; 
+                const postHtml = `
+                    <div class="fact-post">
+                        <div class="fact-meta">
+                            <span>👤 מאת: <strong>${item.name}</strong></span>
+                            <span>📅 ${item.date}</span>
+                        </div>
+                        <div class="fact-text">${item.fact}</div>
+                        ${linkHtml}
+                    </div>
+                `;
+                body.innerHTML += postHtml;
+            });
+        }
+
+        modal.style.display = 'block';
+    }
+
+    function closeFolder() {
+        document.getElementById('folderModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('folderModal');
+        if (event.target == modal) {
+            modal.style.display = 'none';
+        }
+    }
+
+    // ==========================================
+    // 🌐 תקשורת מול ה-Google Script (API)
+    // ==========================================
+    
+    async function loadFactsFromServer() {
+        const container = document.getElementById('foldersContainer');
+        
+        try {
+            const response = await fetch(SCRIPT_URL);
+            const data = await response.json();
+            
+            allFactsData = data.facts || [];
+
+            renderFolders(allFactsData);
+
+        } catch (error) {
+            console.error("שגיאה בטעינה:", error);
+        }
+    }
+
+    document.getElementById('factForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const msgDiv = document.getElementById('msg');
+        msgDiv.style.display = 'block';
+        msgDiv.className = 'message';
+        msgDiv.innerText = 'שומר את העובדה...';
+
+        const name = document.getElementById('name').value;
+        const topic = document.getElementById('topic').value;
+        const fact = document.getElementById('fact').value;
+        const link = document.getElementById('link').value;
+
+        const url = `${SCRIPT_URL}?is_post=true&name=${encodeURIComponent(name)}&topic=${encodeURIComponent(topic)}&fact=${encodeURIComponent(fact)}&link=${encodeURIComponent(link)}`;
+
+        try {
+            const response = await fetch(url);
+            const result = await response.json();
+
+            if (result.status === 'Success') {
+                msgDiv.className = 'message success';
+                msgDiv.innerText = 'העובדה נוספה בהצלחה!';
+                document.getElementById('factForm').reset();
+                loadFactsFromServer(); 
+            } else {
+                throw new Error(result.error || 'שגיאה בשמירה'); 
+            }
+        } catch (error) {
+            msgDiv.className = 'message error';
+            msgDiv.innerText = 'נכשלה השליחה: ' + error.message;
+        }
+    });
+
+    window.onload = initializeApp;
+</script>
+
+</body>
+</html>
